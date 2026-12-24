@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flappy audio</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="menu">
+        <h1>flappy-audio</h1>
+        <p>Upload a song or try an example</p>
+        <input type="file" id="file" accept="audio/*">
+        <button class="play">Play!</button>
+    </div>
+    <div hidden id="deathScreen">
+        <h1>You died!</h1>
+        <p>Best score: <b id="score">0</b></p>
+        <button id="toMenu">Go back to menu</button>
+        <button class="play">Try again</button>
+    </div>
+    <canvas hidden id="canvas" height=1000 width="500"></canvas>
+    <audio id="audio"></audio>
+    <script src="script.js"></script>
+
+</body>
+</html>
