@@ -1,3 +1,17 @@
+/*
+TODO:
+- Score
+- Example audios
+- Message system
+- Fixed refresh rate
+- Dynamic sizes
+- Dark mode
+- Fix kill detection
+- SVGs ?
+- css
+*/
+
+
 // #region Variables
 
 /** @type {HTMLCanvasElement} */
@@ -7,28 +21,63 @@ const menu = document.getElementById("menu");
 const deathScreen = document.getElementById("deathScreen");
 const menuButton = document.getElementById("toMenu");
 const file = document.getElementById("file");
+const audio = document.getElementById("audio");
 const playButtons = document.querySelectorAll(".play");
 
-
+let audioCtx;
+let analyzer;
+let data;
 let player;
 let pipes;
+let slice = 0;
+let normalizedData = [];
+let rollingMax = 100;
 let gameState = 0; //0: Menus 1:Waiting 2:Playing
 
+const SLICE_COUNT = 1024; // Must be power of 2
 const PIPE_INTERVAL = 300;
 const PIPE_GAP = 300;
 const PLAYER_SIZE = 75;
 const PLAYER_OFFSET = 100;
+const PLAYER_SLICE = 5;
+const BANDS = [
+  [1, 3],     // Sub-bass
+  [3, 6],     // Bass
+  [6, 11],    // Low-mids
+  [11, 19],   // Mids
+  [19, 32],   // Upper-mids
+  [32, 55],   // Presence
+  [55, 95],   // Brilliance
+  [95, 160],  // High treble
+  [160, 260]  // Air / Sparkle
+];
+
+
 // #endregion
 
 // #region Loop stages
+
 
 function updatePlayer() {
     if (player.velocity < 15) {
         player.velocity+=0.5;
     }
     player.y += player.velocity;
+}
+
+
+function drawPlayer() {
     ctx.fillRect(PLAYER_OFFSET, player.y, PLAYER_SIZE, PLAYER_SIZE);
 }
+
+
+function drawPlayerAudio() {
+    const normalized = normalizedData[PLAYER_SLICE]*30;
+    ctx.fillStyle = "rgba(80, 80, 80, 0.5)";
+    ctx.fillRect(PLAYER_OFFSET-normalized/2, player.y-normalized/2, PLAYER_SIZE+normalized, PLAYER_SIZE+normalized);   
+    ctx.fillStyle = "rgb(0,0,0)";
+}
+
 
 function updatePipes() {
     if (pipes[0].x <= (pipes[0].width * -1)) {
@@ -37,15 +86,36 @@ function updatePipes() {
     if (pipes.at(-1).x < (canvas.width - (PIPE_INTERVAL + pipes.at(-1).width / 2))) {
         newPipe();
     }
+}    
+
+
+function drawPipes() {
     for (pipe of pipes) {
         pipe.x -= 2;
-
+        
         const startX = pipe.x - pipe.width;
         ctx.fillRect(startX, 0, pipe.width, pipe.center - PIPE_GAP / 2);
         const bottomY = pipe.center + PIPE_GAP / 2;
         ctx.fillRect(startX, bottomY, pipe.width, canvas.height - bottomY);
+    }    
+}    
+
+
+function drawPipesAudio() {
+    for (pipe of pipes) {
+        const startX = pipe.x - pipe.width;
+        const bottomY = pipe.center + PIPE_GAP / 2;
+        ctx.fillStyle = "rgb(255,255,255)"
+        ctx.fillRect(startX-15, -15, pipe.width+40, pipe.center - PIPE_GAP / 2+40);
+        ctx.fillRect(startX-15, bottomY-30, pipe.width+40, canvas.height - bottomY+40);
+        ctx.fillStyle = `hsl(${255-normalizedData[pipe.slice_]/10},100%,60%)`;
+        ctx.fillRect(startX+10, 0, pipe.width, pipe.center - PIPE_GAP / 2 +10);
+        ctx.fillRect(startX+10, bottomY-10, pipe.width, canvas.height - bottomY+10);
+        
+        ctx.fillStyle = "rgb(0,0,0)";
     }
-}
+}    
+
 
 function checkDeath() {
     const playerRightX = PLAYER_OFFSET + PLAYER_SIZE;
@@ -64,23 +134,38 @@ function checkDeath() {
     }
 }
 
+
 // #endregion
 
 // #region Game helpers
 
 
+function randomSlice() {
+    return Math.floor(Math.random() * SLICE_COUNT);
+}
+
+
 function newPipe() {
+    slice++;
+    if(slice === PLAYER_SLICE) {
+        slice++;
+    }
+    if (slice >= normalizedData.length) {
+        slice = 0;
+    }
     const newPipeWidth = 200;
     const minCenter = PIPE_GAP / 2 + 40;
     const maxCenter = canvas.height - PIPE_GAP / 2 - 40;
     const newPipeCenter = Math.floor(Math.random() * (maxCenter - minCenter + 1)) + minCenter;
-    const newPipe = {x:canvas.width+newPipeWidth, center: newPipeCenter, width:newPipeWidth}
+    const newPipe = {x:canvas.width+newPipeWidth, center: newPipeCenter, width:newPipeWidth, slice_:slice}
     pipes.push(newPipe);
 }
+
 
 function jump() {
     player.velocity = -10;
 }
+
 
 // #endregion
 // #region States
@@ -91,6 +176,7 @@ function toMenu() {
     gameState = 0;
 }
 
+
 function switchToGame() {
     menu.hidden = true
     deathScreen.hidden = true
@@ -100,11 +186,14 @@ function switchToGame() {
     updatePlayer();
 }
 
+
 function start() {
-    gameState = 2;
+    audio.play();
+    initVisualizer();
     newPipe();
-    file.play();
+    gameState = 2;
 }
+
 
 function die() {
     gameState = 0;
@@ -113,17 +202,44 @@ function die() {
     deathScreen.hidden = false;
 }
 
+
 function resetGameData() {
     player = { y:389.5, velocity:10};
     pipes = [];
+    audio.pause();
+    audio.currentTime = 0;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 
+
+function audioMagic() {
+    analyzer.getByteFrequencyData(data);
+
+    normalizedData = BANDS.map(([start, end], index) => {
+      const slice = data.slice(start, end);
+      const avg = slice.reduce((sum, val) => sum + val, 0) / slice.length;
+
+      // Gentle high-end tilt: boosts bar 1 by 1.0x up to ~1.5x for bar 9
+      const freqBoost = 1 + (index * 0.06);
+
+      // Only normalize the first item (against 200); keep raw boosted average for the rest
+      const value = index === PLAYER_SLICE ? Math.min(1, (avg * freqBoost) / 200) : avg * freqBoost;
+
+      // Apply power curve for crisp variation (removed * 4 scaling)
+      return Math.pow(value, 1.5);
+});
+}
+
+
 function loop() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    
+    audioMagic();  // I don't understand anything
     updatePipes();
     updatePlayer();
+    drawPlayerAudio();
+    drawPipesAudio();
+    drawPipes();
+    drawPlayer();
     //updateScore();
     checkDeath(); // Decrease score by 1 since we need to run score in last and score will have been updated
 
@@ -132,9 +248,11 @@ function loop() {
     }
 }
 
+
 // #endregion
 
 // #region Listeners
+
 
 window.addEventListener('keydown', event => {
     if (gameState) {
@@ -149,26 +267,54 @@ window.addEventListener('keydown', event => {
     }
 });
 
+
 for (button of playButtons) {
     button.addEventListener("click", () => {
         switchToGame()
     });
 }
 
+
 menuButton.addEventListener("click", () => {
     toMenu()
 });
+
 
 file.addEventListener("change", () => {
     if (!file.files.length) return;
     audio.src = URL.createObjectURL(file.files[0]);
 });
 
+
 // #endregion
 
 // #region Other code
 
+
+function initVisualizer() {
+    if (!audioCtx) {
+        audioCtx = new AudioContext();
+
+        const source = audioCtx.createMediaElementSource(audio);
+        analyzer = audioCtx.createAnalyser();
+
+        source.connect(analyzer);
+        analyzer.connect(audioCtx.destination);
+
+        analyzer.fftSize = SLICE_COUNT;
+        analyzer.minDecibels = -90;
+        analyzer.maxDecibels = -10;
+        analyzer.smoothingTimeConstant = 0.75;
+        
+        data = new Uint8Array(analyzer.frequencyBinCount);
+    }
+    
+    audioCtx.resume();
+}
+
+
 canvas.width = window.innerWidth;
 canvas.height = window.innerHeight;
+
 
 // #endregion
