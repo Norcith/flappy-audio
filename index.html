@@ -5,13 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Flappy audio</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geologica:wght,CRSV@100..900,0&display=swap" rel="stylesheet">
 </head>
 <body>
     <div id="menu">
         <h1>flappy-audio</h1>
-        <p>Upload a song or try an example</p>
+        <p>Upload a song or use the example</p>
         <input type="file" id="file" accept="audio/*">
+        <br>
         <button class="play">Play!</button>
+        <label><input type="checkbox" id="darkmode">Dark mode</label>
     </div>
     <div hidden id="deathScreen">
         <h1>You died!</h1>
@@ -20,7 +25,7 @@
         <button class="play">Try again</button>
     </div>
     <canvas hidden id="canvas" height=1000 width="500"></canvas>
-    <audio id="audio" src="example.mp3"></audio>
+    <audio loop id="audio" src="assets/example.mp3"></audio>
     <script src="script.js"></script>
 
 </body>
