@@ -148,8 +148,6 @@ function checkDeath() {
 }
     
 
-
-
 function updateScore() {
     if (
         (PLAYER_OFFSET + PLAYER_SIZE / 2) >= (pipes[0].x - PIPE_WIDTH / 2) && 
@@ -158,6 +156,10 @@ function updateScore() {
         score++;
         pipes[0].hasBeenScored = true;
     }
+}
+
+
+function drawScore() {
     ctx.font = `${TEXT_SIZE}px Geologica`;
     ctx.textAlign = "center"
     ctx.fillStyle=primaryColor;
@@ -167,7 +169,6 @@ function updateScore() {
     ctx.globalCompositeOperation = "destination-over";
     ctx.fillText(score, canvas.width/2, TEXT_SIZE)
     ctx.globalCompositeOperation = "source-over";
-
 }
 
 
@@ -302,6 +303,7 @@ function graphicsLoop() {
     drawPipesAudio();
     drawPipes();
     drawPlayer();
+    drawScore();
 
     if (gameState === 2) {
         requestAnimationFrame(graphicsLoop);
