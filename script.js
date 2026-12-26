@@ -1,10 +1,8 @@
 /*
 TODO:
 - Message system
-- Fixed refresh rate
-- Dynamic sizes
-- Random interval / Speed
-- SVGs ?
+- MORE CSS
+- Mic support
 */
 
 
@@ -24,12 +22,15 @@ const playButtons = document.querySelectorAll(".play");
 let primaryColor;
 let secondaryColor;
 let playerColor;
+let playerHaloColor;
 let audioCtx;
 let analyzer;
 let data;
 let player;
 let pipes;
 let score;
+let scrollSpeed;
+let loopId;
 let slice = 0;
 let normalizedData = [];
 let rollingMax = 100;
@@ -70,13 +71,15 @@ function updatePlayer() {
 
 
 function drawPlayer() {
+    ctx.fillStyle = playerColor;
     ctx.fillRect(PLAYER_OFFSET, player.y, PLAYER_SIZE, PLAYER_SIZE);
+    ctx.fillStyle = primaryColor;
 }
 
 
 function drawPlayerAudio() {
     const normalized = normalizedData[PLAYER_SLICE]*30;
-    ctx.fillStyle = playerColor;
+    ctx.fillStyle = playerHaloColor;
     ctx.fillRect(PLAYER_OFFSET-normalized/2, player.y-normalized/2, PLAYER_SIZE+normalized, PLAYER_SIZE+normalized);   
     ctx.fillStyle = secondaryColor;
 }
@@ -86,7 +89,7 @@ function updatePipes() {
     if (pipes[0].x <= (PIPE_WIDTH * -1)) {
         pipes.splice(0, 1);
     }
-    if (pipes.at(-1).x < (canvas.width - (PIPE_INTERVAL + PIPE_WIDTH / 2))) {
+    if (pipes.at(-1).x < (canvas.width - (PIPE_INTERVAL + PIPE_WIDTH / 2) - scrollSpeed * 75)) {
         newPipe();
     }
 }    
@@ -94,7 +97,8 @@ function updatePipes() {
 
 function drawPipes() {
     for (pipe of pipes) {
-        pipe.x -= 2;
+        pipe.x -= scrollSpeed;
+        scrollSpeed += 0.00075;
         
         const startX = pipe.x - PIPE_WIDTH;
         ctx.fillRect(startX, 0, PIPE_WIDTH, pipe.center - PIPE_GAP / 2);
@@ -127,12 +131,23 @@ function checkDeath() {
     const pipeRightX = pipes[0].x;
     const pipeLeftX = pipes[0].x - PIPE_WIDTH;
 
-    if (playerLeftX < pipeRightX && playerRightX > pipeLeftX) {
-        if(playerTopY < pipeTopY || playerBottomY > pipeBottomY) {
-            die();
-        }
+    if (playerBottomY+PLAYER_SIZE*2 > canvas.height || playerTopY < 0) { // Hacky solution bc I'm too lazy to fix the intercrossing boxes if I changed playerBottomY
+        die();
+    }
+
+    if (
+        playerLeftX < pipeRightX &&
+        playerRightX > pipeLeftX &&
+        (
+            playerTopY < pipeTopY ||
+            playerBottomY > pipeBottomY
+        )
+    ) {
+        die();
     }
 }
+    
+
 
 
 function updateScore() {
@@ -230,12 +245,14 @@ function switchToGame() {
     resetGameData();
     if (darkMode.checked) {
         primaryColor = "#000000";
-        secondaryColor = "#cdcdcd";
-        playerColor = "#efefef";
+        secondaryColor = "#fcfcfc";
+        playerColor = "#ffffff";
+        playerHaloColor = "#b7b7b7";
     } else {
         primaryColor = "#ffffff";
         secondaryColor = "#000000";
-        playerColor = "rgba(80, 80, 80, 0.5)";
+        playerColor = secondaryColor
+        playerHaloColor = "rgba(80, 80, 80, 0.5)";
     }
     drawPlayer();
 }
@@ -260,6 +277,7 @@ function die() {
 function resetGameData() {
     player = { y:400, velocity:10};
     pipes = [];
+    scrollSpeed = 4
     score = 0;
     audio.pause();
     audio.currentTime = 0;
@@ -267,20 +285,26 @@ function resetGameData() {
 }
 
 
-function loop() {
+function gamePlayLoop() {
+    updatePlayer();
+    updatePipes();
+    updateScore();
+    checkDeath();
+    if (gameState !== 2) {
+        clearInterval(loopId);
+    }
+}
+
+function graphicsLoop() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     audioMagic();  // I don't understand anything
-    updatePipes();
-    updatePlayer();
     drawPlayerAudio();
     drawPipesAudio();
     drawPipes();
     drawPlayer();
-    updateScore();
-    checkDeath(); // Decrease score by 1 since we need to run score in last and score will have been updated
 
     if (gameState === 2) {
-        requestAnimationFrame(loop);
+        requestAnimationFrame(graphicsLoop);
     }
 }
 
@@ -288,7 +312,8 @@ function loop() {
 function tryStart() {
     if (gameState === 1) {
         start();
-        loop();
+        loopId = setInterval(gamePlayLoop, 16.67);
+        graphicsLoop();
     }
 }
 
@@ -338,6 +363,11 @@ darkMode.addEventListener("change", () => {
     else {
         document.body.classList.remove("dark");
     }
+});
+
+
+document.addEventListener("DOMContentLoaded", () => {
+    darkMode.checked = false 
 });
 
 
