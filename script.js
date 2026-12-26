@@ -7,9 +7,7 @@ I trust you :D
 /*
 TODO:
 - Message system
-- MORE CSS
 - Mic support
-- Add pipe spawn even before gap condition is met on screens smaller than gap
 */
 
 
@@ -56,9 +54,9 @@ const PLAYER_SIZE = 75;
 const PLAYER_OFFSET = 100;
 const PLAYER_SLICE = 5;
 const BANDS = [
-  [1, 3],     // Sub-bass
-  [3, 6],     // Bass
-  [6, 11],    // Low-mids
+  [1, 3],   // Sub-bass
+  [3, 6],   // Bass
+  [6, 11],  // Low-mids
   [11, 19],   // Mids
   [19, 32],   // Upper-mids
   [32, 55],   // Presence
@@ -74,168 +72,191 @@ const BANDS = [
 
 
 function updatePlayer() {
-    if (player.velocity < 15) {
-        player.velocity+=0.5;
-    }
-    player.y += player.velocity;
+  if (player.velocity < 15) {
+    player.velocity+=0.5;
+  }
+  player.y += player.velocity;
 }
 
 
 function drawPlayer() {
-    ctx.fillStyle = playerColor;
-    ctx.fillRect(PLAYER_OFFSET, player.y, PLAYER_SIZE, PLAYER_SIZE);
-    ctx.fillStyle = primaryColor;
+  ctx.fillStyle = playerColor;
+  ctx.fillRect(PLAYER_OFFSET, player.y, PLAYER_SIZE, PLAYER_SIZE);
+  ctx.fillStyle = primaryColor;
 }
 
 
 function drawPlayerAudio() {
-    const normalized = normalizedData[PLAYER_SLICE]*30;
-    ctx.fillStyle = playerHaloColor;
-    ctx.fillRect(PLAYER_OFFSET-normalized/2, player.y-normalized/2, PLAYER_SIZE+normalized, PLAYER_SIZE+normalized);   
-    ctx.fillStyle = secondaryColor;
+  const normalized = normalizedData[PLAYER_SLICE]*30;
+  ctx.fillStyle = playerHaloColor;
+  ctx.fillRect(PLAYER_OFFSET-normalized/2, player.y-normalized/2, PLAYER_SIZE+normalized, PLAYER_SIZE+normalized);   
+  ctx.fillStyle = secondaryColor;
 }
 
 
 function updatePipes() {
-    if (pipes[0].x <= (PIPE_WIDTH * -1)) {
-        pipes.splice(0, 1);
-    }
-    if (pipes.at(-1).x < (canvas.width - (PIPE_INTERVAL + PIPE_WIDTH / 2) - scrollSpeed * 75)) {
-        newPipe();
-    }
-}    
+  if (pipes[0].x <= (PIPE_WIDTH * -1)) {
+    pipes.splice(0, 1);
+  }
+  const threshold = Math.max(0, canvas.width - (PIPE_INTERVAL + PIPE_WIDTH / 2) - scrollSpeed * 75);
+  if (pipes.at(-1).x < threshold) {
+    newPipe();
+  }
+}  
 
 
 function drawPipes() {
-    for (pipe of pipes) {
-        pipe.x -= scrollSpeed;
-        scrollSpeed += 0.00075;
-        
-        const startX = pipe.x - PIPE_WIDTH;
-        ctx.fillRect(startX, 0, PIPE_WIDTH, pipe.center - PIPE_GAP / 2);
-        const bottomY = pipe.center + PIPE_GAP / 2;
-        ctx.fillRect(startX, bottomY, PIPE_WIDTH, canvas.height - bottomY);
-    }    
-}    
+  for (pipe of pipes) {
+    pipe.x -= scrollSpeed;
+    scrollSpeed += 0.00075;
+    
+    const startX = pipe.x - PIPE_WIDTH;
+    ctx.fillRect(startX, 0, PIPE_WIDTH, pipe.center - PIPE_GAP / 2);
+    const bottomY = pipe.center + PIPE_GAP / 2;
+    ctx.fillRect(startX, bottomY, PIPE_WIDTH, canvas.height - bottomY);
+  }  
+}  
 
 
 function drawPipesAudio() {
-    for (pipe of pipes) {
-        const startX = pipe.x - PIPE_WIDTH;
-        const bottomY = pipe.center + PIPE_GAP / 2;
-        ctx.fillStyle = `hsl(${255-normalizedData[pipe.slice_]/10},100%,60%)`;
-        ctx.fillRect(startX+10, 0, PIPE_WIDTH, pipe.center - PIPE_GAP / 2 +10);
-        ctx.fillRect(startX+10, bottomY-10, PIPE_WIDTH, canvas.height - bottomY+10);
-        
-        ctx.fillStyle = secondaryColor;
-    }
-}    
+  for (pipe of pipes) {
+    const startX = pipe.x - PIPE_WIDTH;
+    const bottomY = pipe.center + PIPE_GAP / 2;
+    ctx.fillStyle = `hsl(${255-normalizedData[pipe.slice_]/10},100%,60%)`;
+    ctx.fillRect(startX+10, 0, PIPE_WIDTH, pipe.center - PIPE_GAP / 2 +10);
+    ctx.fillRect(startX+10, bottomY-10, PIPE_WIDTH, canvas.height - bottomY+10);
+    
+    ctx.fillStyle = secondaryColor;
+  }
+}  
 
 
 function checkDeath() {
-    const playerRightX = PLAYER_OFFSET + PLAYER_SIZE;
-    const playerLeftX = PLAYER_OFFSET;
-    const playerTopY = player.y;
-    const playerBottomY = player.y - PLAYER_SIZE;
-    const pipeTopY = pipes[0].center - PIPE_GAP / 2;
-    const pipeBottomY = pipes[0].center;
-    const pipeRightX = pipes[0].x;
-    const pipeLeftX = pipes[0].x - PIPE_WIDTH;
+  const playerRightX = PLAYER_OFFSET + PLAYER_SIZE;
+  const playerLeftX = PLAYER_OFFSET;
+  const playerTopY = player.y;
+  const playerBottomY = player.y - PLAYER_SIZE;
+  const pipeTopY = pipes[0].center - PIPE_GAP / 2;
+  const pipeBottomY = pipes[0].center;
+  const pipeRightX = pipes[0].x;
+  const pipeLeftX = pipes[0].x - PIPE_WIDTH;
 
-    if (playerBottomY+PLAYER_SIZE*2 > canvas.height || playerTopY < 0) { // Hacky solution bc I'm too lazy to fix the intercrossing boxes if I changed playerBottomY
-        die();
-    }
+  if (playerBottomY+PLAYER_SIZE*2 > canvas.height || playerTopY < 0) { // Hacky solution bc I'm too lazy to fix the intercrossing boxes if I changed playerBottomY
+    die();
+  }
 
-    if (
-        playerLeftX < pipeRightX &&
-        playerRightX > pipeLeftX &&
-        (
-            playerTopY < pipeTopY ||
-            playerBottomY > pipeBottomY
-        )
-    ) {
-        die();
-    }
+  if (
+    playerLeftX < pipeRightX &&
+    playerRightX > pipeLeftX &&
+    (
+      playerTopY < pipeTopY ||
+      playerBottomY > pipeBottomY
+    )
+  ) {
+    die();
+  }
 }
-    
+  
 
 function updateScore() {
-    if (
-        (PLAYER_OFFSET + PLAYER_SIZE / 2) >= (pipes[0].x - PIPE_WIDTH / 2) && 
-        !pipes[0].hasBeenScored
-    ) {
-        score++;
-        pipes[0].hasBeenScored = true;
-    }
+  if (
+    (PLAYER_OFFSET + PLAYER_SIZE / 2) >= (pipes[0].x - PIPE_WIDTH / 2) && 
+    !pipes[0].hasBeenScored
+  ) {
+    score++;
+    pipes[0].hasBeenScored = true;
+  }
 }
 
 
 function drawScore() {
-    ctx.font = `${TEXT_SIZE}px Geologica`;
-    ctx.textAlign = "center"
-    ctx.fillStyle=primaryColor;
-    ctx.globalCompositeOperation = "source-atop";
-    ctx.fillText(score, canvas.width/2, TEXT_SIZE)
-    ctx.fillStyle=secondaryColor;
-    ctx.globalCompositeOperation = "destination-over";
-    ctx.fillText(score, canvas.width/2, TEXT_SIZE)
-    ctx.globalCompositeOperation = "source-over";
+  ctx.font = `${TEXT_SIZE}px Geologica`;
+  ctx.textAlign = "center"
+  ctx.fillStyle=primaryColor;
+  ctx.globalCompositeOperation = "source-atop";
+  ctx.fillText(score, canvas.width/2, TEXT_SIZE)
+  ctx.fillStyle=secondaryColor;
+  ctx.globalCompositeOperation = "destination-over";
+  ctx.fillText(score, canvas.width/2, TEXT_SIZE)
+  ctx.globalCompositeOperation = "source-over";
 }
 
 
 function audioMagic() {
-    analyzer.getByteFrequencyData(data);
+  analyzer.getByteFrequencyData(data);
 
-    normalizedData = BANDS.map(([start, end], index) => {
-      const slice = data.slice(start, end);
-      const avg = slice.reduce((sum, val) => sum + val, 0) / slice.length;
+  normalizedData = BANDS.map(([start, end], index) => {
+    const slice = data.slice(start, end);
+    const avg = slice.reduce((sum, val) => sum + val, 0) / slice.length;
 
-      // Gentle high-end tilt: boosts bar 1 by 1.0x up to ~1.5x for bar 9
-      const freqBoost = 1 + (index * 0.06);
+    // Gentle high-end tilt: boosts bar 1 by 1.0x up to ~1.5x for bar 9
+    const freqBoost = 1 + (index * 0.06);
 
-      // Only normalize the first item (against 200); keep raw boosted average for the rest
-      const value = index === PLAYER_SLICE ? Math.min(1, (avg * freqBoost) / 200) : avg * freqBoost;
+    // Only normalize the first item (against 200); keep raw boosted average for the rest
+    const value = index === PLAYER_SLICE ? Math.min(1, (avg * freqBoost) / 200) : avg * freqBoost;
 
-      // Apply power curve for crisp variation (removed * 4 scaling)
-      return Math.pow(value, 1.5);
-    });
+    // Apply power curve for crisp variation (removed * 4 scaling)
+    return Math.pow(value, 1.5);
+  });
 }
 
 
 // #endregion
 
-// #region Game helpers
+// #region Helpers
 
 
 function randomSlice() {
-    return Math.floor(Math.random() * SLICE_COUNT);
+  return Math.floor(Math.random() * SLICE_COUNT);
 }
 
 
 function newPipe() {
+  slice++;
+  if(slice === PLAYER_SLICE) {
     slice++;
-    if(slice === PLAYER_SLICE) {
-        slice++;
-    }
-    if (slice >= normalizedData.length) {
-        slice = 0;
-    }
-    const minCenter = PIPE_GAP / 2 + 40;
-    const maxCenter = canvas.height - PIPE_GAP / 2 - 40;
-    const newPipeCenter = Math.floor(Math.random() * (maxCenter - minCenter + 1)) + minCenter;
-    const newPipe = {
-        x:canvas.width+PIPE_WIDTH,
-        center: newPipeCenter,
-        slice_:slice,
-        hasBeenScored: false,
-    };
+  }
+  if (slice >= normalizedData.length) {
+    slice = 0;
+  }
+  const minCenter = PIPE_GAP / 2 + 40;
+  const maxCenter = canvas.height - PIPE_GAP / 2 - 40;
+  const newPipeCenter = Math.floor(Math.random() * (maxCenter - minCenter + 1)) + minCenter;
+  const newPipe = {
+    x:canvas.width+PIPE_WIDTH,
+    center: newPipeCenter,
+    slice_:slice,
+    hasBeenScored: false,
+  };
 
-    pipes.push(newPipe);
+  pipes.push(newPipe);
 }
 
 
 function jump() {
-    player.velocity = -10;
+  player.velocity = -10;
+}
+
+
+function initVisualizer() {
+  if (!audioCtx) {
+    audioCtx = new AudioContext();
+
+    const source = audioCtx.createMediaElementSource(audio);
+    analyzer = audioCtx.createAnalyser();
+
+    source.connect(analyzer);
+    analyzer.connect(audioCtx.destination);
+
+    analyzer.fftSize = SLICE_COUNT;
+    analyzer.minDecibels = -90;
+    analyzer.maxDecibels = -10;
+    analyzer.smoothingTimeConstant = 0.75;
+    
+    data = new Uint8Array(analyzer.frequencyBinCount);
+  }
+  
+  audioCtx.resume();
 }
 
 
@@ -243,107 +264,107 @@ function jump() {
 // #region States
 
 function toMenu() {
-    canvas.style.display = "none";
-    deathScreen.close();
-    menu.hidden = false;
-    gameState = 0;
+  canvas.style.display = "none";
+  deathScreen.close();
+  menu.hidden = false;
+  gameState = 0;
 }
 
 
 function switchToGame() {
-    menu.hidden = true;
-    deathScreen.close();
-    canvas.style.display = "block";
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-    gameState = 1;
-    resetGameData();
-    if (darkMode.checked) {
-        primaryColor = "#000000";
-        secondaryColor = "#fcfcfc";
-        playerColor = "#ffffff";
-        playerHaloColor = "#b7b7b7";
-    } else {
-        primaryColor = "#ffffff";
-        secondaryColor = "#000000";
-        playerColor = secondaryColor
-        playerHaloColor = "rgba(80, 80, 80, 0.5)";
-    }
-    drawPlayer();
+  menu.hidden = true;
+  deathScreen.close();
+  canvas.style.display = "block";
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  gameState = 1;
+  resetGameData();
+  if (darkMode.checked) {
+    primaryColor = "#000000";
+    secondaryColor = "#fcfcfc";
+    playerColor = "#ffffff";
+    playerHaloColor = "#b7b7b7";
+  } else {
+    primaryColor = "#ffffff";
+    secondaryColor = "#000000";
+    playerColor = secondaryColor
+    playerHaloColor = "rgba(80, 80, 80, 0.5)";
+  }
+  drawPlayer();
 }
 
 
 function start() {
-    audio.play();
-    initVisualizer();
-    newPipe();
-    gameState = 2;
+  audio.play();
+  initVisualizer();
+  newPipe();
+  gameState = 2;
 }
 
 
 function die() {
-    gameState = 0;
-    audio.pause();
-    audio.currentTime = 0;
-    deathScreen.showModal();
-    scoreCounter.textContent = score; 
-    bestScoreNumber = localStorage.getItem("bestScore");
-    if (bestScoreNumber === null) {
-        bestScoreNumber = 0;
-    }
-    if (score > bestScoreNumber) {
-        localStorage.setItem("bestScore", score);
-        bestscoreLabel.hidden = true;
-        bestScoreNotification.hidden = false;
-    } else {
-        bestScoreNotification.hidden = true;
-        bestscoreLabel.hidden = false;
-        bestScore.innerText = bestScoreNumber
-    }
+  gameState = 0;
+  audio.pause();
+  audio.currentTime = 0;
+  deathScreen.showModal();
+  scoreCounter.textContent = score; 
+  bestScoreNumber = localStorage.getItem("bestScore");
+  if (bestScoreNumber === null) {
+    bestScoreNumber = 0;
+  }
+  if (score > bestScoreNumber) {
+    localStorage.setItem("bestScore", score);
+    bestscoreLabel.hidden = true;
+    bestScoreNotification.hidden = false;
+  } else {
+    bestScoreNotification.hidden = true;
+    bestscoreLabel.hidden = false;
+    bestScore.innerText = bestScoreNumber
+  }
 }
 
 
 function resetGameData() {
-    player = { y:400, velocity:10};
-    pipes = [];
-    scrollSpeed = 4
-    score = 0;
+  player = { y:400, velocity:10};
+  pipes = [];
+  scrollSpeed = 4
+  score = 0;
 
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 
 
 function gamePlayLoop() {
-    updatePlayer();
-    updatePipes();
-    updateScore();
-    checkDeath();
-    if (gameState !== 2) {
-        clearInterval(loopId);
-    }
+  updatePlayer();
+  updatePipes();
+  updateScore();
+  checkDeath();
+  if (gameState !== 2) {
+    clearInterval(loopId);
+  }
 }
 
 function graphicsLoop() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    audioMagic();  // I don't understand anything
-    drawPlayerAudio();
-    drawPipesAudio();
-    drawPipes();
-    drawPlayer();
-    drawScore();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  audioMagic();  // I don't understand anything
+  drawPlayerAudio();
+  drawPipesAudio();
+  drawPipes();
+  drawPlayer();
+  drawScore();
 
-    if (gameState === 2) {
-        requestAnimationFrame(graphicsLoop);
-    }
+  if (gameState === 2) {
+    requestAnimationFrame(graphicsLoop);
+  }
 }
 
 
 function tryStart() {
-    if (gameState === 1) {
-        start();
-        loopId = setInterval(gamePlayLoop, 16.67);
-        graphicsLoop();
-    }
+  if (gameState === 1) {
+    start();
+    loopId = setInterval(gamePlayLoop, 16.67);
+    graphicsLoop();
+  }
 }
 
 // #endregion
@@ -352,79 +373,52 @@ function tryStart() {
 
 
 window.addEventListener('keydown', event => {
-    if (gameState) {
-        tryStart();
-        if (event.key === " ") {
-            event.preventDefault();
-            if (event.repeat) { return }
-            jump();
-        }
+  if (gameState) {
+    tryStart();
+    if (event.key === " ") {
+      event.preventDefault();
+      if (event.repeat) { return }
+      jump();
     }
+  }
 });
 
 canvas.addEventListener("click", () => {
-    tryStart();
-    jump();
+  tryStart();
+  jump();
 });
 
 
 for (button of playButtons) {
-    button.addEventListener("click", () => {
-        switchToGame();
-    });
+  button.addEventListener("click", () => {
+    switchToGame();
+  });
 }
 
 
 menuButton.addEventListener("click", () => {
-    toMenu();
+  toMenu();
 });
 
 
 file.addEventListener("change", () => {
-    if (!file.files.length) return;
-    audio.src = URL.createObjectURL(file.files[0]);
+  if (!file.files.length) return;
+  audio.src = URL.createObjectURL(file.files[0]);
 });
 
 darkMode.addEventListener("change", () => {
-    if (darkMode.checked) {
-        document.body.classList.add("dark");
-    }
-    else {
-        document.body.classList.remove("dark");
-    }
+  if (darkMode.checked) {
+    document.body.classList.add("dark");
+  }
+  else {
+    document.body.classList.remove("dark");
+  }
 });
 
 
 document.addEventListener("DOMContentLoaded", () => {
-    darkMode.checked = false 
+  darkMode.checked = false 
 });
-
-
-// #endregion
-
-// #region Other code
-
-
-function initVisualizer() {
-    if (!audioCtx) {
-        audioCtx = new AudioContext();
-
-        const source = audioCtx.createMediaElementSource(audio);
-        analyzer = audioCtx.createAnalyser();
-
-        source.connect(analyzer);
-        analyzer.connect(audioCtx.destination);
-
-        analyzer.fftSize = SLICE_COUNT;
-        analyzer.minDecibels = -90;
-        analyzer.maxDecibels = -10;
-        analyzer.smoothingTimeConstant = 0.75;
-        
-        data = new Uint8Array(analyzer.frequencyBinCount);
-    }
-    
-    audioCtx.resume();
-}
 
 
 // #endregion
