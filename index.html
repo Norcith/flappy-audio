@@ -19,12 +19,15 @@
         <button class="play">Play!</button>
         <label><input type="checkbox" id="darkmode">Dark mode (uglier)</label>
     </div>
-    <div hidden id="deathScreen">
+    <dialog id="deathScreen">
         <h1>You died!</h1>
-        <p>Best score: <b id="score">0</b></p>
+        <p>Score: <b id="score">0</b></p>
+        <i id="bestscoreLabel" hidden>Best score: <span id="bestscore">0</span></i>
+        <i id="bestScoreNotification" hidden><b>New best score!</b></i>
+        <p>You need at least <span id="leaderboardScore">0</span> points to get on the leaderboard</span></p>
         <button id="toMenu">Go back to menu</button>
         <button class="play">Try again</button>
-    </div>
+    </dialog>
     <canvas style="display: none;" id="canvas" height=1000 width="500"></canvas>
     <audio loop id="audio" src="assets/example.mp3"></audio>
     <script src="script.js"></script>

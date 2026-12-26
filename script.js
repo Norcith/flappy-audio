@@ -1,8 +1,15 @@
 /*
+If you are seeing this, please don't cheat !
+There is no point in it as it will not grant you anything !
+I trust you :D
+*/ 
+
+/*
 TODO:
 - Message system
 - MORE CSS
 - Mic support
+- Add pipe spawn even before gap condition is met on screens smaller than gap
 */
 
 
@@ -18,6 +25,10 @@ const darkMode = document.getElementById("darkmode");
 const deathScreen = document.getElementById("deathScreen");
 const menuButton = document.getElementById("toMenu");
 const playButtons = document.querySelectorAll(".play");
+const scoreCounter = document.getElementById("score");
+const bestscoreLabel = document.getElementById("bestscoreLabel");
+const bestScore = document.getElementById("bestscore");
+const bestScoreNotification = document.getElementById("bestScoreNotification");
 
 let primaryColor;
 let secondaryColor;
@@ -232,7 +243,8 @@ function jump() {
 // #region States
 
 function toMenu() {
-    deathScreen.hidden = true;
+    canvas.style.display = "none";
+    deathScreen.close();
     menu.hidden = false;
     gameState = 0;
 }
@@ -240,8 +252,10 @@ function toMenu() {
 
 function switchToGame() {
     menu.hidden = true;
-    deathScreen.hidden = true;
+    deathScreen.close();
     canvas.style.display = "block";
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
     gameState = 1;
     resetGameData();
     if (darkMode.checked) {
@@ -269,9 +283,23 @@ function start() {
 
 function die() {
     gameState = 0;
-    resetGameData();
-    canvas.style.display = "none";
-    deathScreen.hidden = false;
+    audio.pause();
+    audio.currentTime = 0;
+    deathScreen.showModal();
+    scoreCounter.textContent = score; 
+    bestScoreNumber = localStorage.getItem("bestScore");
+    if (bestScoreNumber === null) {
+        bestScoreNumber = 0;
+    }
+    if (score > bestScoreNumber) {
+        localStorage.setItem("bestScore", score);
+        bestscoreLabel.hidden = true;
+        bestScoreNotification.hidden = false;
+    } else {
+        bestScoreNotification.hidden = true;
+        bestscoreLabel.hidden = false;
+        bestScore.innerText = bestScoreNumber
+    }
 }
 
 
@@ -280,8 +308,7 @@ function resetGameData() {
     pipes = [];
     scrollSpeed = 4
     score = 0;
-    audio.pause();
-    audio.currentTime = 0;
+
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 
@@ -398,10 +425,6 @@ function initVisualizer() {
     
     audioCtx.resume();
 }
-
-
-canvas.width = window.innerWidth;
-canvas.height = window.innerHeight;
 
 
 // #endregion
