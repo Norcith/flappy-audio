@@ -3,9 +3,7 @@ TODO:
 - Message system
 - Fixed refresh rate
 - Dynamic sizes
-- css
 - Random interval / Speed
-- Dark mode
 - SVGs ?
 */
 
@@ -16,12 +14,16 @@ TODO:
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 const menu = document.getElementById("menu");
-const deathScreen = document.getElementById("deathScreen");
-const menuButton = document.getElementById("toMenu");
 const file = document.getElementById("file");
 const audio = document.getElementById("audio");
+const darkMode = document.getElementById("darkmode");
+const deathScreen = document.getElementById("deathScreen");
+const menuButton = document.getElementById("toMenu");
 const playButtons = document.querySelectorAll(".play");
 
+let primaryColor;
+let secondaryColor;
+let playerColor;
 let audioCtx;
 let analyzer;
 let data;
@@ -74,9 +76,9 @@ function drawPlayer() {
 
 function drawPlayerAudio() {
     const normalized = normalizedData[PLAYER_SLICE]*30;
-    ctx.fillStyle = "rgba(80, 80, 80, 0.5)";
+    ctx.fillStyle = playerColor;
     ctx.fillRect(PLAYER_OFFSET-normalized/2, player.y-normalized/2, PLAYER_SIZE+normalized, PLAYER_SIZE+normalized);   
-    ctx.fillStyle = "rgb(0,0,0)";
+    ctx.fillStyle = secondaryColor;
 }
 
 
@@ -110,7 +112,7 @@ function drawPipesAudio() {
         ctx.fillRect(startX+10, 0, PIPE_WIDTH, pipe.center - PIPE_GAP / 2 +10);
         ctx.fillRect(startX+10, bottomY-10, PIPE_WIDTH, canvas.height - bottomY+10);
         
-        ctx.fillStyle = "rgb(0,0,0)";
+        ctx.fillStyle = secondaryColor;
     }
 }    
 
@@ -143,10 +145,10 @@ function updateScore() {
     }
     ctx.font = `${TEXT_SIZE}px Geologica`;
     ctx.textAlign = "center"
-    ctx.fillStyle="#ffffff";
+    ctx.fillStyle=primaryColor;
     ctx.globalCompositeOperation = "source-atop";
     ctx.fillText(score, canvas.width/2, TEXT_SIZE)
-    ctx.fillStyle="#000000";
+    ctx.fillStyle=secondaryColor;
     ctx.globalCompositeOperation = "destination-over";
     ctx.fillText(score, canvas.width/2, TEXT_SIZE)
     ctx.globalCompositeOperation = "source-over";
@@ -223,9 +225,18 @@ function toMenu() {
 function switchToGame() {
     menu.hidden = true;
     deathScreen.hidden = true;
-    canvas.hidden = false;
+    canvas.style.display = "block";
     gameState = 1;
     resetGameData();
+    if (darkMode.checked) {
+        primaryColor = "#000000";
+        secondaryColor = "#cdcdcd";
+        playerColor = "#efefef";
+    } else {
+        primaryColor = "#ffffff";
+        secondaryColor = "#000000";
+        playerColor = "rgba(80, 80, 80, 0.5)";
+    }
     drawPlayer();
 }
 
@@ -241,7 +252,7 @@ function start() {
 function die() {
     gameState = 0;
     resetGameData();
-    canvas.hidden = true;
+    canvas.style.display = "none";
     deathScreen.hidden = false;
 }
 
@@ -318,6 +329,15 @@ menuButton.addEventListener("click", () => {
 file.addEventListener("change", () => {
     if (!file.files.length) return;
     audio.src = URL.createObjectURL(file.files[0]);
+});
+
+darkMode.addEventListener("change", () => {
+    if (darkMode.checked) {
+        document.body.classList.add("dark");
+    }
+    else {
+        document.body.classList.remove("dark");
+    }
 });
 
 
