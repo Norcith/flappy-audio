@@ -29,6 +29,7 @@ const darkMode = document.getElementById("darkmode");
 const deathScreen = document.getElementById("deathScreen");
 const menuButton = document.getElementById("toMenu");
 const playButtons = document.querySelectorAll(".play");
+const fileNotifier = document.getElementById("fileNotifier");
 
 const rankCard = document.getElementById("rankCard");
 const rankCardRank = document.getElementById("rankCardRank");
@@ -53,7 +54,11 @@ const form = document.getElementById("form");
 const nameInput = document.getElementById("nameInput");
 const messageInput = document.getElementById("messageInput");
 const songInput = document.getElementById("songInput");
+const submitButton = document.getElementById("submit");
 
+let audioName;
+let preventSpaceBar;
+let audioSource;
 let primaryColor;
 let secondaryColor;
 let playerColor;
@@ -98,12 +103,13 @@ const BANDS = [
 
 // #region Loop stages
 
+let lastTime = performance.now();
 
-function updatePlayer() {
+function updatePlayer(timeScale) {
   if (player.velocity < 15) {
-    player.velocity+=0.5;
+        player.velocity += 0.5 * timeScale;
   }
-  player.y += player.velocity;
+    player.y += player.velocity * timeScale;
 }
 
 
@@ -122,7 +128,11 @@ function drawPlayerAudio() {
 }
 
 
-function updatePipes() {
+function updatePipes(timeScale) {
+    for (const pipe of pipes) {
+        pipe.x -= scrollSpeed * timeScale;
+        scrollSpeed += 0.00075 * timeScale;
+  }
   if (pipes[0].x <= (PIPE_WIDTH * -1)) {
     pipes.splice(0, 1);
   }
@@ -135,8 +145,6 @@ function updatePipes() {
 
 function drawPipes() {
   for (pipe of pipes) {
-    pipe.x -= scrollSpeed;
-    scrollSpeed += 0.00075;
     
     const startX = pipe.x - PIPE_WIDTH;
     ctx.fillRect(startX, 0, PIPE_WIDTH, pipe.center - PIPE_GAP / 2);
@@ -287,6 +295,29 @@ function initVisualizer() {
   audioCtx.resume();
 }
 
+async function uploadObjectUrlToCloudinary(objectUrl, cloudName, uploadPreset) {
+  const blobResponse = await fetch(objectUrl);
+  const blob = await blobResponse.blob();
+
+  const formData = new FormData();
+  formData.append('file', blob);
+  formData.append('upload_preset', uploadPreset);
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${cloudName}/video/upload`,
+    {
+      method: 'POST',
+      body: formData,
+    }
+  );
+
+  if (!response.ok) {
+    const errorData = await response.json();
+    throw new Error(errorData.error?.message || 'Cloudinary upload failed');
+  }
+
+  return response.json();
+}
+
 
 // #endregion
 // #region States
@@ -334,6 +365,7 @@ function start() {
 
 
 function die() {
+  preventSpaceBar = true
   gameState = 0;
   audio.pause();
   audio.currentTime = 0;
@@ -380,18 +412,18 @@ function resetGameData() {
 }
 
 
-function gamePlayLoop() {
-  updatePlayer();
-  updatePipes();
+
+
+function loop(currentTime) {
+    const dt = Math.min((currentTime - lastTime) / 1000, 0.1);
+    lastTime = currentTime;
+    const timeScale = dt * 60;
+
+    updatePlayer(timeScale);
+  updatePipes(timeScale);
   updateScore();
   checkDeath();
-  if (gameState !== 2) {
-    clearInterval(loopId);
-  }
-}
 
-
-function graphicsLoop() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   audioMagic();  // I don't understand anything
   drawPlayerAudio();
@@ -401,7 +433,7 @@ function graphicsLoop() {
   drawScore();
 
   if (gameState === 2) {
-    requestAnimationFrame(graphicsLoop);
+        requestAnimationFrame(loop);
   }
 }
 
@@ -409,10 +441,11 @@ function graphicsLoop() {
 function tryStart() {
   if (gameState === 1) {
     start();
-    loopId = setInterval(gamePlayLoop, 16.67);
-    graphicsLoop();
+            lastTime = performance.now();
+        requestAnimationFrame(loop);
   }
 }
+
 
 // #endregion
 
@@ -427,18 +460,21 @@ leaderboardEntries = [];
       ...childSnapshot.val()
     });
   });
+  
   leaderboardEntries.reverse();
+  console.log(leaderboardEntries)
 });
 
 
 window.addEventListener('keydown', event => {
-  if (event.key === " ") {
+  if (event.key === " " && preventSpaceBar) {
     event.preventDefault();
   }
   if (gameState) {
     tryStart();
     if (event.key === " ") {
       if (event.repeat) { return }
+      event.preventDefault();
       jump();
     }
   }
@@ -457,15 +493,35 @@ for (button of playButtons) {
 }
 
 
-
 menuButton.addEventListener("click", () => {
   toMenu();
 });
 
 
 file.addEventListener("change", () => {
-  if (!file.files.length) return;
-  audio.src = URL.createObjectURL(file.files[0]);
+  if (!file.files.length) {return};
+
+  if (file.files[0].size > 100000000) {
+    fileNotifier.innerText = "File can not exceed 100MB";
+    fileNotifier.style.color = "red";
+    setTimeout(function(){
+      window.location.reload();
+    }, 2000);
+  }
+
+  audioSource = URL.createObjectURL(file.files[0]);
+  audioName = file.files[0].name;
+  audio.src = audioSource;
+});
+
+audio.addEventListener("loadedmetadata", () => {
+  if (audio.duration < 5) {
+    fileNotifier.innerText = "File must be at least 5s long";
+    fileNotifier.style.color = "red";
+    setTimeout(function(){
+      window.location.reload();
+    }, 2000);
+  }
 });
 
 darkMode.addEventListener("change", () => {
@@ -489,6 +545,8 @@ buttonRankCardClose.addEventListener("click", () => {
 
 
 buttonEditCard.addEventListener("click", () => {
+  deathScreen.close();
+  preventSpaceBar = false;
   const storedName = localStorage.getItem("name");
   if (storedName) {
     nameInput.innerText = storedName;
@@ -496,8 +554,10 @@ buttonEditCard.addEventListener("click", () => {
   cardCreator.showModal();
 });
 
-form.addEventListener("submit", () => {
+submitButton.addEventListener("click", (e) => {
+  e.preventDefault();
   submitCardCreator();
+  toMenu();
 });
 
 for (const number of numbers) {
@@ -571,11 +631,8 @@ function randomPos(number) {
 }
 
 
-function showRankCard(card) {
-  console.log(leaderboardEntries);
-  console.log(Number(card));
-  console.log(leaderboardEntries[Number(card)]);
-  const cardData = leaderboardEntries[Number(card)];
+function showRankCard(card) {  
+  const cardData = leaderboardEntries[Number(card)-1];
   rankCard.showModal();
   rankCardRank.innerText = card;
   rankCardPoints.innerText = cardData.score;
@@ -586,6 +643,11 @@ function showRankCard(card) {
     rankCardMessageContainer.style.display = "block";
     rankCardMessage.innerText = cardData.message;
   }
+  console.log(cardData)
+  if (cardData.audio) {
+    rankCardAudio.src = (cardData.audio === "default") ? "assets/default.mp3" : cardData.audio;
+    rankCardAudio.play()
+  }
 }
 
 
@@ -593,18 +655,42 @@ function closeRankCard() {
   rankCardMessageContainer.style.display = "none";
   rankCardAuthor.innerText = "anonymous";
   rankCard.close();
+  rankCardAudio.pause();
+  rankCardAudio.currentTime = 0; 
 }
 
 
 function submitCardCreator() {
   cardCreator.close();
-  localStorage.setItem("name", nameInput.value.trim());
-  notebook.push({
-    score: score,
-    name: nameInput.value.trim(),
-    message: messageInput.value.trim(),
-  });
+  const userMessage = messageInput.value.trim();
   messageInput.innerText = "";
+  localStorage.setItem("name", nameInput.value.trim());
+  let songUrl = "";
+  console.log(audioName);
+  (async () => {
+    if (songInput.checked) {
+      if (!file.files.length) { 
+        songUrl = "default";
+      } else {
+        try {
+          const result = await uploadObjectUrlToCloudinary(
+            audioSource,
+            'xwxna63p',
+            'unsigned_1'
+          );
+          songUrl = result.secure_url;
+        } catch (error) {
+          console.error('Upload error:', error);
+        }
+      }
+    }
+    notebook.push({
+      score: score,
+      name: nameInput.value.trim(),
+      message: userMessage,
+      audio: songUrl,
+    });
+  })();
 }
 
 

@@ -14,7 +14,7 @@
     <div id="menu">
         <h1>flappy-audio</h1>
         <i>Uhhmm so basically it's flappy bird but with audio visualizer at least sometimes I think</i>
-        <p>Upload a song or use the example</p>
+        <p id="fileNotifier">Upload a song or use the example</p>
         <input type="file" id="file" accept="audio/*">
         <br>
         <button class="play gold">Play!</button>
@@ -40,7 +40,7 @@
             <h3>You're on the leaderboard !</h3>
             <button id="editCard" class="gold">Customize your card</button>
             <br>
-            <i>If you do not click, your song will not be shared <br> and you will stay anonymous</i>
+            <i>Don't click if you don't want your rank to be shown on the leaderboard</i>
         </div>
         
         <button id="toMenu">Go back to menu</button>
@@ -63,9 +63,9 @@
             <label for="messageInput">Add a message</label>
             <textarea id="messageInput" maxlength="200" rows="4"></textarea>
             <br>
-            <!--<label>Play this song when the card is open<input type="checkbox" checked id="songInput"></label>-->
+            <label>Play this song when the card is open<input type="checkbox" checked id="songInput"></label>
             <br>
-            <button type="submit">Confirm</button>
+            <button type="button" id="submit">Confirm</button>
             <br>
             <i>anything you enter here will be shown publicly on the leaderboard</i>
         </form>
