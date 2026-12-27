@@ -1,13 +1,8 @@
 /*
-Please don't cheat ! There is no point in it as it will not grant you anything !
+Please don't cheat ! You won't get a reward for it !
 I trust you :D
 */
 
-/*
-TODO:
-- A U D I O
-- Mic support
-*/
 
 // #region Variables
 
