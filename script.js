@@ -1,32 +1,59 @@
 /*
-If you are seeing this, please don't cheat !
-There is no point in it as it will not grant you anything !
+Please don't cheat ! There is no point in it as it will not grant you anything !
 I trust you :D
-*/ 
+*/
 
 /*
 TODO:
-- Message system
+- Rank creation
+- Rank upload
+- A U D I O
 - Mic support
 */
 
-
 // #region Variables
 
+const firebaseConfig = {
+  apiKey: "AIzaSyBlDX6mySy7hGlJMQWhvOWB8p9h2OxqUcY",
+  authDomain: "flappy-audio.firebaseapp.com",
+  databaseURL: "https://flappy-audio-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "flappy-audio",
+  storageBucket: "flappy-audio.firebasestorage.app",
+  messagingSenderId: "5901153512",
+  appId: "1:5901153512:web:da2c104b83ad0e6da7055d"
+};
+firebase.initializeApp(firebaseConfig);
+const notebook = firebase.database().ref("leaderboard");
+const topFiveQuery = notebook.orderByChild("score").limitToLast(5);
 /** @type {HTMLCanvasElement} */
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 const menu = document.getElementById("menu");
+const numbers = document.querySelectorAll(".number");
 const file = document.getElementById("file");
 const audio = document.getElementById("audio");
 const darkMode = document.getElementById("darkmode");
 const deathScreen = document.getElementById("deathScreen");
 const menuButton = document.getElementById("toMenu");
 const playButtons = document.querySelectorAll(".play");
+
+const rankCard = document.getElementById("rankCard");
+const rankCardRank = document.getElementById("rankCardRank");
+const rankCardPoints = document.getElementById("rankCardPoints");
+const rankCardAuthor = document.getElementById("rankCardAuthor");
+const rankCardMessageContainer = document.getElementById("rankCardMessageContainer");
+const rankCardMessage = document.getElementById("rankCardMessage");
+const rankCardAudio = document.getElementById("rankCardAudio");
+const rankCardClose = document.getElementById("rankCardClose");
+
 const scoreCounter = document.getElementById("score");
 const bestscoreLabel = document.getElementById("bestscoreLabel");
 const bestScore = document.getElementById("bestscore");
 const bestScoreNotification = document.getElementById("bestScoreNotification");
+const leaderboardNotification = document.getElementById("leaderboardNotification");
+const leaderboardRequirement = document.getElementById("leaderboardRequirement");
+const leaderboardScore = document.getElementById("leaderboardScore");
+const editCard = document.getElementById("editCard");
 
 let primaryColor;
 let secondaryColor;
@@ -42,9 +69,11 @@ let scrollSpeed;
 let loopId;
 let slice = 0;
 let normalizedData = [];
+let leaderboardEntries
 let rollingMax = 100;
 let gameState = 0; //0: Menus 1:Waiting 2:Playing
 
+const LEADERBOARD_SPEED = 25;
 const TEXT_SIZE = 200;
 const SLICE_COUNT = 1024; // Must be power of 2
 const PIPE_INTERVAL = 300;
@@ -266,13 +295,16 @@ function initVisualizer() {
 function toMenu() {
   canvas.style.display = "none";
   deathScreen.close();
-  menu.hidden = false;
+  menu.style.display = "block";
+  for (number of numbers) {
+    randomPos(number)
+  }
   gameState = 0;
 }
 
 
 function switchToGame() {
-  menu.hidden = true;
+  menu.style.display = "none";
   deathScreen.close();
   canvas.style.display = "block";
   canvas.width = window.innerWidth;
@@ -312,14 +344,29 @@ function die() {
   if (bestScoreNumber === null) {
     bestScoreNumber = 0;
   }
-  if (score > bestScoreNumber) {
+  const leaderboardWorst = leaderboardEntries.at(-1).score
+  if (score > leaderboardWorst) {
     localStorage.setItem("bestScore", score);
-    bestscoreLabel.hidden = true;
-    bestScoreNotification.hidden = false;
+    bestscoreLabel.style.display = "none";
+    bestScoreNotification.style.display = "none";
+    leaderboardNotification.style.display = "block";
+    leaderboardRequirement.style.display = "none";
+    
+  } else if (score > bestScoreNumber) {
+    localStorage.setItem("bestScore", score);
+    bestscoreLabel.style.display = "none";
+    leaderboardNotification.style.display = "none";
+    bestScoreNotification.style.display = "block";
+    leaderboardRequirement.style.display = "block";
+    leaderboardScore.innerText = leaderboardWorst - score
+    
   } else {
-    bestScoreNotification.hidden = true;
-    bestscoreLabel.hidden = false;
+    bestScoreNotification.style.display = "none";
+    leaderboardNotification.style.display = "none";
+    bestscoreLabel.style.display = "block";
     bestScore.innerText = bestScoreNumber
+    leaderboardRequirement.style.display = "block";
+    leaderboardScore.innerText = leaderboardWorst - score
   }
 }
 
@@ -343,6 +390,7 @@ function gamePlayLoop() {
     clearInterval(loopId);
   }
 }
+
 
 function graphicsLoop() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -370,6 +418,18 @@ function tryStart() {
 // #endregion
 
 // #region Listeners
+
+
+topFiveQuery.on("value", function (snapshot) {
+leaderboardEntries = [];
+
+  snapshot.forEach(function (childSnapshot) {
+    leaderboardEntries.push({
+      ...childSnapshot.val()
+    });
+  });
+  leaderboardEntries.reverse();
+});
 
 
 window.addEventListener('keydown', event => {
@@ -419,6 +479,104 @@ darkMode.addEventListener("change", () => {
 document.addEventListener("DOMContentLoaded", () => {
   darkMode.checked = false 
 });
+
+
+rankCardClose.addEventListener("click", () => {
+  closeRankCard();
+});
+
+
+for (const number of numbers) {
+  number.addEventListener("transitionend", (e) => {
+    if (e.propertyName === "transform") {
+      randomPos(number);
+    }
+  });
+
+  number.addEventListener("click", () => {
+    showRankCard(number.id.charAt(1))
+  });
+
+  const parent = number.parentElement;
+  const maxX = parent.clientWidth - number.offsetWidth;
+  const maxY = parent.clientHeight - number.offsetHeight;
+
+  number.style.left = "0px";
+  number.style.top = "0px";
+
+  const startX = Math.random() * maxX;
+  const startY = Math.random() * maxY;
+
+  number.currentX = startX;
+  number.currentY = startY;
+  number.style.transform = `translate(${startX}px, ${startY}px)`;
+
+  number.setAttribute("lastAxis", Math.random() > 0.5 ? "x" : "y")
+
+  requestAnimationFrame(() => {
+    randomPos(number);
+  });
+}
+
+
+// #endregion
+
+// #region Leaderboard
+
+// I did this whole thing on codepen and forgot abt hackatime sob
+function randomPos(number) {
+  const parent = number.parentElement;
+  const maxX = parent.clientWidth - number.offsetWidth;
+  const maxY = parent.clientHeight - number.offsetHeight;
+
+  const prevX = number.currentX ?? 0;
+  const prevY = number.currentY ?? 0;
+
+  let nextX;
+  let nextY;
+
+  if (number.getAttribute("lastAxis") === "x") {
+    number.setAttribute("lastAxis", "y")
+    nextX = Math.random() * maxX;
+    nextY = Math.random() > 0.5 ? 0 : maxY;
+  } else {
+    number.setAttribute("lastAxis", "x")
+    nextY = Math.random() * maxY;
+    nextX = Math.random() > 0.5 ? 0 : maxX;
+  }
+
+  const distance = Math.hypot(nextX - prevX, nextY - prevY);
+  
+  const duration = Math.max(distance / LEADERBOARD_SPEED, 0.05);
+
+  number.currentX = nextX;
+  number.currentY = nextY;
+
+  number.style.transition = `transform ${duration}s linear, color 300ms ease`;
+  number.style.transform = `translate(${nextX}px, ${nextY}px)`;
+}
+
+
+function showRankCard(card) {
+  const cardData = leaderboardEntries[Number(card)];
+  rankCard.showModal();
+  rankCardRank.innerText = card;
+  rankCardPoints.innerText = cardData.score;
+  if (cardData.author) {
+    rankCardAuthor.innerText = cardData.author;
+  }
+  if (cardData.message) {
+    rankCardMessageContainer.style.display = "block";
+    rankCardMessage.innerText = cardData.message;
+  }
+}
+
+
+function closeRankCard() {
+  rankCardMessageContainer.style.display = "none";
+  rankCardAuthor.innerText = "anonymous";
+  rankCard.close();
+}
 
 
 // #endregion

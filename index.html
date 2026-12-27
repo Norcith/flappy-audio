@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -16,20 +17,50 @@
         <p>Upload a song or use the example</p>
         <input type="file" id="file" accept="audio/*">
         <br>
-        <button class="play">Play!</button>
+        <button class="play gold">Play!</button>
         <label><input type="checkbox" id="darkmode">Dark mode (uglier)</label>
+        <h2>Leaderboard</h2>
+        <i>(Click on a rank square to see more info!)</i>
+        <div id="leaderboard">
+            <p id="r1" class="number">#1</p>
+            <p id="r2" class="number ">#2</p>
+            <p id="r3" class="number">#3</p>
+            <p id="r4" class="number">#4</p>
+            <p id="r5" class="number">#5</p>
+        </div>
     </div>
+
     <dialog id="deathScreen">
         <h1>You died!</h1>
         <p>Score: <b id="score">0</b></p>
-        <i id="bestscoreLabel" hidden>Best score: <span id="bestscore">0</span></i>
-        <i id="bestScoreNotification" hidden><b>New best score!</b></i>
-        <p>You need at least <span id="leaderboardScore">0</span> points to get on the leaderboard</span></p>
+        <i id="bestscoreLabel" style="display:none;">Best score: <span id="bestscore">0</span></i>
+        <i id="bestScoreNotification" style="display:none;"><b>New best score!</b></i>
+        <p style="display:none;" id="leaderboardRequirement">You need <span id="leaderboardScore">0</span> more point(s) to get on the leaderboard</span></p>
+        <div style="display:none;" id="leaderboardNotification">
+            <h3>You're on the leaderboard !</h3>
+            <button id="editCard" class="gold">Customize your card</button>
+            <br>
+            <i>If you do not click, your song will not be shared <br> and you will stay anonymous</i>
+        </div>
+        
         <button id="toMenu">Go back to menu</button>
         <button class="play">Try again</button>
     </dialog>
+
+    <dialog id="rankCard">
+        <h2># <span id="rankCardRank">0</span> — <span id="rankCardPoints">0</span>pts</h2>
+        <h3 id="rankCardAuthor">By anonymous</h3>
+        <i style="display:none;" id="rankCardMessageContainer"><b>“</b><span id="rankCardMessage"></span><b>”</b></i>
+        <audio id="rankCardAudio" loop></audio>
+        <button id="rankCardClose">Close</button>
+    </dialog>
+
     <canvas style="display: none;" id="canvas" height=1000 width="500"></canvas>
+    
     <audio loop id="audio" src="assets/example.mp3"></audio>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
     <script src="script.js"></script>
 
 </body>
