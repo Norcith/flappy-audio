@@ -352,6 +352,15 @@ function switchToGame() {
     playerColor = secondaryColor
     playerHaloColor = "rgba(80, 80, 80, 0.5)";
   }
+  ctx.font = "50px Geologica";
+  ctx.textAlign = "center"
+  ctx.fillStyle=primaryColor;
+  ctx.globalCompositeOperation = "source-atop";
+  ctx.fillText("Press space or click to start", canvas.width/2, TEXT_SIZE)
+  ctx.fillStyle=secondaryColor;
+  ctx.globalCompositeOperation = "destination-over";
+  ctx.fillText("Press space or click to start", canvas.width/2, TEXT_SIZE)
+  ctx.globalCompositeOperation = "source-over";
   drawPlayer();
 }
 
