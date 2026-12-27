@@ -5,8 +5,6 @@ I trust you :D
 
 /*
 TODO:
-- Rank creation
-- Rank upload
 - A U D I O
 - Mic support
 */
@@ -44,7 +42,7 @@ const rankCardAuthor = document.getElementById("rankCardAuthor");
 const rankCardMessageContainer = document.getElementById("rankCardMessageContainer");
 const rankCardMessage = document.getElementById("rankCardMessage");
 const rankCardAudio = document.getElementById("rankCardAudio");
-const rankCardClose = document.getElementById("rankCardClose");
+const buttonRankCardClose = document.getElementById("rankCardClose");
 
 const scoreCounter = document.getElementById("score");
 const bestscoreLabel = document.getElementById("bestscoreLabel");
@@ -53,7 +51,13 @@ const bestScoreNotification = document.getElementById("bestScoreNotification");
 const leaderboardNotification = document.getElementById("leaderboardNotification");
 const leaderboardRequirement = document.getElementById("leaderboardRequirement");
 const leaderboardScore = document.getElementById("leaderboardScore");
-const editCard = document.getElementById("editCard");
+const buttonEditCard = document.getElementById("editCard");
+
+const cardCreator = document.getElementById("cardCreator");
+const form = document.getElementById("form");
+const nameInput = document.getElementById("nameInput");
+const messageInput = document.getElementById("messageInput");
+const songInput = document.getElementById("songInput");
 
 let primaryColor;
 let secondaryColor;
@@ -358,7 +362,7 @@ function die() {
     leaderboardNotification.style.display = "none";
     bestScoreNotification.style.display = "block";
     leaderboardRequirement.style.display = "block";
-    leaderboardScore.innerText = leaderboardWorst - score
+    leaderboardScore.innerText = leaderboardWorst - score + 1
     
   } else {
     bestScoreNotification.style.display = "none";
@@ -366,7 +370,7 @@ function die() {
     bestscoreLabel.style.display = "block";
     bestScore.innerText = bestScoreNumber
     leaderboardRequirement.style.display = "block";
-    leaderboardScore.innerText = leaderboardWorst - score
+    leaderboardScore.innerText = leaderboardWorst - score + 1
   }
 }
 
@@ -433,10 +437,12 @@ leaderboardEntries = [];
 
 
 window.addEventListener('keydown', event => {
+  if (event.key === " ") {
+    event.preventDefault();
+  }
   if (gameState) {
     tryStart();
     if (event.key === " ") {
-      event.preventDefault();
       if (event.repeat) { return }
       jump();
     }
@@ -454,6 +460,7 @@ for (button of playButtons) {
     switchToGame();
   });
 }
+
 
 
 menuButton.addEventListener("click", () => {
@@ -481,10 +488,22 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 
-rankCardClose.addEventListener("click", () => {
+buttonRankCardClose.addEventListener("click", () => {
   closeRankCard();
 });
 
+
+buttonEditCard.addEventListener("click", () => {
+  const storedName = localStorage.getItem("name");
+  if (storedName) {
+    nameInput.innerText = storedName;
+  }
+  cardCreator.showModal();
+});
+
+form.addEventListener("submit", () => {
+  submitCardCreator();
+});
 
 for (const number of numbers) {
   number.addEventListener("transitionend", (e) => {
@@ -558,12 +577,15 @@ function randomPos(number) {
 
 
 function showRankCard(card) {
+  console.log(leaderboardEntries);
+  console.log(Number(card));
+  console.log(leaderboardEntries[Number(card)]);
   const cardData = leaderboardEntries[Number(card)];
   rankCard.showModal();
   rankCardRank.innerText = card;
   rankCardPoints.innerText = cardData.score;
-  if (cardData.author) {
-    rankCardAuthor.innerText = cardData.author;
+  if (cardData.name) {
+    rankCardAuthor.innerText = cardData.name;
   }
   if (cardData.message) {
     rankCardMessageContainer.style.display = "block";
@@ -576,6 +598,18 @@ function closeRankCard() {
   rankCardMessageContainer.style.display = "none";
   rankCardAuthor.innerText = "anonymous";
   rankCard.close();
+}
+
+
+function submitCardCreator() {
+  cardCreator.close();
+  localStorage.setItem("name", nameInput.value.trim());
+  notebook.push({
+    score: score,
+    name: nameInput.value.trim(),
+    message: messageInput.value.trim(),
+  });
+  messageInput.innerText = "";
 }
 
 

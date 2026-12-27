@@ -55,6 +55,22 @@
         <button id="rankCardClose">Close</button>
     </dialog>
 
+    <dialog id="cardCreator">
+        <form id="form">
+            <label for="nameInput">Pick a name*</label>
+            <input id="nameInput" type="text" maxlength="30" required>
+            <br>
+            <label for="messageInput">Add a message</label>
+            <textarea id="messageInput" maxlength="200" rows="4"></textarea>
+            <br>
+            <label>Play this song when the card is open<input type="checkbox" checked id="songInput"></label>
+            <br>
+            <button type="submit">Confirm</button>
+            <br>
+            <i>anything you enter here will be shown publicly on the leaderboard</i>
+        </form>
+    </dialog>
+
     <canvas style="display: none;" id="canvas" height=1000 width="500"></canvas>
     
     <audio loop id="audio" src="assets/example.mp3"></audio>
